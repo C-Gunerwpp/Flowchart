@@ -776,7 +776,7 @@
       tbody += `<tr><td>${dot}<strong>${esc(e.label)}</strong></td>`
         + `<td class="num">${esc(fC(e.value))}</td>`
         + `<td class="num">${share}%</td>`
-        + `<td style="font-size:9px;color:#475569">${esc(chNames)}</td></tr>`;
+        + `<td style="font-size:9px;color:var(--text-2)">${esc(chNames)}</td></tr>`;
     });
     return `<table class="ins-table">`
       + `<thead><tr><th>Inkoopprotocol</th><th class="num">Budget</th><th class="num">Aandeel</th><th>Kanalen</th></tr></thead>`
@@ -908,7 +908,7 @@
     // Funnel-chips
     const funnelBoxes = FS.state.funnelStages.map((st) => {
       const on = filters.funnel.has(st.id);
-      const bg = on ? `background:${esc(st.color)};color:#fff;border-color:${esc(st.color)};` : '';
+      const bg = on ? `background:${esc(st.color)};color:${esc(FS.utils.autoTextColor(st.color))};border-color:${esc(st.color)};` : '';
       return `<label class="ins-funnel${on ? '' : ' off'}" style="${bg}"><input type="checkbox" data-fn="${esc(st.id)}"${on ? ' checked' : ''} style="display:none"> ${esc(st.name)}</label>`;
     }).join('');
     const noneOn = filters.funnel.has('');
@@ -1205,7 +1205,7 @@
         + `<td colspan="3"></td></tr>`;
       c.segs.forEach((f) => {
         campRows += `<tr><td style="padding-left:18px">✈️ ${esc(f.n || 'Flight')}</td>`
-          + `<td>W${FS.utils.dateToWeek(f.sd)}–W${FS.utils.dateToWeek(f.ed)}</td>`
+          + `<td>${esc(FS.utils.weekRangeLabel(f.sd, f.ed))}</td>`
           + `<td class="num">${esc(fC(FS.calc.flightBudget(f)))}</td>`
           + `<td class="num">${f.cb ? esc(fC(f.cb)) : '–'}</td>`
           + `<td class="num">${f.tc ? esc(fC(f.tc)) : '–'}</td>`

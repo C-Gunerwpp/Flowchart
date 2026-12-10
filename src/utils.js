@@ -33,30 +33,101 @@
     return debounced;
   }
 
-  /** ISO-datumstring (yyyy-mm-dd) → ISO 8601 weeknummer voor het actieve jaar. */
-  function dateToWeek(dateStr) {
-    if (!dateStr) return 1;
+  function toIsoDate(date) {
+    const yyyy = date.getFullYear();
+    const mm = String(date.getMonth() + 1).padStart(2, '0');
+    const dd = String(date.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function parseIsoDate(dateStr) {
+    if (!dateStr) return null;
     const date = new Date(`${dateStr}T12:00:00`);
-    const jan4 = new Date(FS.state.year, 0, 4);
-    const dow = jan4.getDay() || 7;
-    const week1 = new Date(jan4);
-    week1.setDate(jan4.getDate() - (dow - 1));
-    const week = Math.floor((date - week1) / 86400000 / 7) + 1;
-    return Math.max(1, Math.min(53, week));
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  /** Maandag van ISO-week `week` in ISO-weekjaar `isoYear`. */
+  function isoWeekMonday(isoYear, week) {
+    const monday = new Date(isoYear, 0, 4, 12);
+    monday.setDate(4 - ((monday.getDay() || 7) - 1) + (week - 1) * 7);
+    return monday;
+  }
+
+  /** ISO-weeknummer en ISO-weekjaar van een datum (yyyy-mm-dd). Rond de
+   *  jaarwisseling wijkt het weekjaar af van het kalenderjaar:
+   *  1 jan 2027 valt in week 53 van 2026. */
+  function isoWeekParts(dateStr) {
+    const date = parseIsoDate(dateStr);
+    if (!date) return null;
+    const thursday = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    thursday.setUTCDate(thursday.getUTCDate() + 4 - (thursday.getUTCDay() || 7));
+    const y = thursday.getUTCFullYear();
+    return { y, w: Math.ceil(((thursday - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7) };
+  }
+
+  /** ISO 8601 weeknummer van een datum (yyyy-mm-dd). Bewust los van het
+   *  gekozen jaar: in een gebroken boekjaar houdt een periode in het andere
+   *  kalenderjaar zo zijn echte weeknummer in plaats van week 1 of 53. */
+  function dateToWeek(dateStr) {
+    const parts = isoWeekParts(dateStr);
+    return parts ? parts.w : 1;
   }
 
   /** Weeknummer → maandag van die week (yyyy-mm-dd) in het actieve jaar. */
   function weekToDate(week) {
-    const jan4 = new Date(FS.state.year, 0, 4);
-    const dow = jan4.getDay() || 7;
-    const week1 = new Date(jan4);
-    week1.setDate(jan4.getDate() - (dow - 1));
-    const target = new Date(week1);
-    target.setDate(week1.getDate() + (week - 1) * 7);
-    const yyyy = target.getFullYear();
-    const mm = String(target.getMonth() + 1).padStart(2, '0');
-    const dd = String(target.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
+    return toIsoDate(isoWeekMonday(FS.state.year, week));
+  }
+
+  /** Getypt weeknummer → maandag (yyyy-mm-dd) van die week in het juiste jaar.
+   *  Uitgangspunt is de huidige datum van het veld (`anchor`): de week telt in
+   *  hetzelfde ISO-jaar, of in het buurjaar als dat binnen een half jaar ligt.
+   *  Zo valt eindweek 8 na startweek 45 in het volgende jaar (gebroken
+   *  boekjaar). Weken die [min, max] overlappen gaan voor (een eindweek ligt
+   *  niet vóór de startweek). Past er geen, dan telt de week zoals die in de
+   *  zichtbare Gantt-periode staat en zorgen de bestaande grenzen voor de rest. */
+  function weekToDateNear(week, anchor, min, max) {
+    const parts = isoWeekParts(anchor);
+    const year = parts ? parts.y : FS.state.year;
+    const ref = parseIsoDate(anchor) || isoWeekMonday(year, week);
+    const distance = (monday) => Math.abs(parseIsoDate(monday) - ref);
+    const nearest = (list) => list.reduce((best, monday) => (!best || distance(monday) < distance(best) ? monday : best), '');
+    const fits = (monday) => {
+      const sunday = parseIsoDate(monday);
+      sunday.setDate(sunday.getDate() + 6);
+      return (!min || toIsoDate(sunday) >= min) && (!max || monday <= max);
+    };
+    const plausible = [];
+    for (let y = year - 1; y <= year + 1; y++) {
+      const monday = toIsoDate(isoWeekMonday(y, week));
+      if (dateToWeek(monday) !== week) continue; // jaar zonder week 53
+      if (y === year || distance(monday) <= 26 * 7 * 86400000) plausible.push(monday);
+    }
+    const valid = nearest(plausible.filter(fits));
+    if (valid) return valid;
+    const visible = FS.viewport && FS.viewport.weeks ? FS.viewport.weeks() : [];
+    const shown = visible.filter((wk) => wk.w === week).map((wk) => wk.mondayStr);
+    return nearest(shown) || nearest(plausible) || weekToDate(week);
+  }
+
+  /** Aantal kalenderweken dat een periode raakt, ook over de jaargrens. */
+  function weekSpan(sd, ed) {
+    const start = parseIsoDate(sd);
+    const end = parseIsoDate(ed);
+    if (!start || !end) return 1;
+    const toMonday = (date) => date.setDate(date.getDate() - ((date.getDay() || 7) - 1));
+    return Math.round((toMonday(end) - toMonday(start)) / (7 * 86400000)) + 1;
+  }
+
+  /** Weekbereik als label: "W45–W52". Ligt de periode (deels) buiten het
+   *  actieve jaar, dan staat het jaar erbij: "W9–W16 '27" of "W45 '26–W8 '27". */
+  function weekRangeLabel(sd, ed) {
+    const start = isoWeekParts(sd);
+    const end = isoWeekParts(ed);
+    if (!start || !end) return `W${dateToWeek(sd)}–W${dateToWeek(ed)}`;
+    const yy = (year) => `'${String(year).slice(-2)}`;
+    if (start.y !== end.y) return `W${start.w} ${yy(start.y)}–W${end.w} ${yy(end.y)}`;
+    if (start.y !== FS.state.year) return `W${start.w}–W${end.w} ${yy(start.y)}`;
+    return `W${start.w}–W${end.w}`;
   }
 
   function today() {
@@ -316,6 +387,9 @@
     debounce,
     dateToWeek,
     weekToDate,
+    weekToDateNear,
+    weekSpan,
+    weekRangeLabel,
     weekToMonth,
     getCurrentWeek,
     today,

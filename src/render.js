@@ -6,7 +6,7 @@
   'use strict';
 
   const { escapeHtml: esc, escapeAttr: a, formatCurrency: fC, formatK: fK,
-    pickColor, autoTextColor, statusColor, dateToWeek, weekToDate, weekToMonth, getCurrentWeek } = FS.utils;
+    pickColor, autoTextColor, statusColor, dateToWeek, weekToDate, weekToMonth, getCurrentWeek, weekSpan } = FS.utils;
 
   const MONTH_LABELS = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
 
@@ -258,12 +258,10 @@
     let bars = '';
     if (!isExp) {
       camp.segs.forEach((f, fi) => {
-        const sw = dateToWeek(f.sd);
-        const ew = dateToWeek(f.ed);
         const col = pickColor(f, camp);
         const tc = autoTextColor(col);
         const b = FS.calc.flightBudget(f);
-        const span = ew - sw + 1;
+        const span = weekSpan(f.sd, f.ed);
         const selectedFlight = camp.id === FS.state.selectedCamp
           && fi === FS.state.selectedFlight && FS.state.selectedTactic === null;
         bars += barHTML(f.sd, f.ed, col, tc, span >= 4 ? f.n : '', b, f.st || 'concept',
@@ -505,7 +503,7 @@
    * Bundelt funnel-, merk-, status- en doelgroepfilters in één modal, net als de
    * flight-/campagne-modals. Wordt alleen opnieuw opgebouwd wanneer geopend. */
   function gfChip(type, key, label, on, color) {
-    const style = on && color ? ` style="background:${a(color)};border-color:${a(color)};color:#fff"` : '';
+    const style = on && color ? ` style="background:${a(color)};border-color:${a(color)};color:${a(autoTextColor(color))}"` : '';
     const dot = on ? '' : `<span class="gf-dot" style="background:${a(color || '#94A3B8')}"></span>`;
     return `<button class="gf-chip${on ? ' on' : ''}" data-gf="${a(type)}" data-key="${a(key)}"${style}>${dot}${label}</button>`;
   }

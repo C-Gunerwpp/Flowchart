@@ -7,7 +7,7 @@
   'use strict';
 
   const { escapeHtml: esc, escapeAttr: a, formatCurrency: fC, formatCurrency2: fC2,
-    formatK: fK, pickColor, statusColor, dateToWeek, today } = FS.utils;
+    formatK: fK, pickColor, autoTextColor, statusColor, dateToWeek, weekRangeLabel, today } = FS.utils;
   const { palHTML } = FS.render;
 
   /* ------- Funnel-helpers (instelbaar model + cascade) ------- */
@@ -48,7 +48,7 @@
     const sel = new Set(selected || []);
     return `<div class="fn-picker" id="${groupId}">` + stages.map((st) => {
       const on = sel.has(st.id);
-      return `<label class="fn-chip${on ? ' on' : ''}"${on ? ` style="background:${a(st.color)}"` : ''}>`
+      return `<label class="fn-chip${on ? ' on' : ''}"${on ? ` style="background:${a(st.color)};color:${a(autoTextColor(st.color))}"` : ''}>`
         + `<input type="checkbox" data-fn="${a(st.id)}"${on ? ' checked' : ''}>`
         + `<span class="fn-chip-dot" style="background:${a(st.color)}"></span>${esc(st.name)}</label>`;
     }).join('') + `</div>`;
@@ -156,12 +156,12 @@
     if (!outside.length) { if (afterFn) afterFn(); return; }
 
     const list = outside.map((o) =>
-      `<strong>${esc(o.name)}</strong> <span style="opacity:.6">(W${dateToWeek(o.sd)}–W${dateToWeek(o.ed)})</span>`,
+      `<strong>${esc(o.name)}</strong> <span style="opacity:.6">(${esc(weekRangeLabel(o.sd, o.ed))})</span>`,
     ).join('<br>');
 
     showConfirm(
       `${outside.length} tactic${outside.length === 1 ? '' : 's'} ${outside.length === 1 ? 'valt' : 'vallen'} buiten de nieuwe flight-periode `
-      + `(<strong>W${dateToWeek(f.sd)}–W${dateToWeek(f.ed)}</strong>):<br><br>${list}<br><br>`
+      + `(<strong>${esc(weekRangeLabel(f.sd, f.ed))}</strong>):<br><br>${list}<br><br>`
       + `Wilt u ${outside.length === 1 ? 'deze tactic' : 'deze tactics'} meeschuiven naar de flight-periode?<br>`
       + `<span style="opacity:.6;font-size:10px">"Nee" zet de flight-datums terug.</span>`,
       (ok) => {
@@ -331,9 +331,9 @@
           + (f.cb ? `<span class="camp-crea">🎨${esc(fK(f.cb))}</span>` : '')
           + (f.tc ? `<span class="camp-tool">🔧${esc(fK(f.tc))}</span>` : '')
           + (f.ub ? `<span class="camp-uren">⏱️${esc(fK(f.ub))}</span>` : '')
-          + `<span>W${dateToWeek(f.sd)}–W${dateToWeek(f.ed)}</span>`
+          + `<span>${esc(weekRangeLabel(f.sd, f.ed))}</span>`
           + `<span>${f.tac ? f.tac.length : 0} tac</span></div></div>`
-          + `<div style="color:#C5CAE9;font-size:18px">›</div></div>`;
+          + `<div class="m-item-chev">›</div></div>`;
       });
     }
 
@@ -457,9 +457,9 @@
       const dSign = dAct > 0 ? '+' : '';
       h += `<div class="mf-row act-compare">`
         + `<div class="mf-field"><label>📐 Planned budget</label>`
-        + `<span class="cur-wrap"><span class="cur-sym">€</span><input type="number" value="${planned}" disabled style="background:#F1F5F9;color:#475569"></span></div>`
+        + `<span class="cur-wrap"><span class="cur-sym">€</span><input class="act-planned" type="number" value="${planned}" disabled style="background:#F1F5F9;color:#475569"></span></div>`
         + `<div class="mf-field"><label>💵 Werkelijk besteed</label>`
-        + `<span class="cur-wrap"><span class="cur-sym">€</span><input type="number" value="${act}" disabled style="background:#FFF7ED;color:#9A3412;font-weight:700"></span></div>`
+        + `<span class="cur-wrap"><span class="cur-sym">€</span><input class="act-actual" type="number" value="${act}" disabled style="background:#FFF7ED;color:#9A3412;font-weight:700"></span></div>`
         + `<div class="mf-field"><label>Verschil</label>`
         + `<span class="cur-wrap"><span class="cur-sym" style="color:${dCol}">€</span><input value="${dSign}${esc(fC(dAct).replace(/^€\s?/, ''))}" disabled style="color:${dCol};font-weight:700"></span></div></div>`;
     }
@@ -485,7 +485,7 @@
           + `<div class="m-item-dot" style="background:${a(pickColor(t, { col: pickColor(f, camp) }))}"></div>`
           + `<div class="m-item-info"><div class="m-item-name">${esc(t.n || `Tactic ${ti + 1}`)}</div>`
           + `<div class="m-item-meta"><span>${esc(fK(t.b))}</span>`
-          + `<span>W${dateToWeek(t.sd)}–W${dateToWeek(t.ed)}</span>`
+          + `<span>${esc(weekRangeLabel(t.sd, t.ed))}</span>`
           + `<span>${esc(chs.join(', ') || '–')}</span></div></div>`
           + `<div class="m-item-mv" title="Volgorde in de Gantt wijzigen">`
           + `<button type="button" class="m-mv" data-mv="up" data-ti="${ti}" title="Naar boven"${ti === 0 ? ' disabled' : ''}>▲</button>`

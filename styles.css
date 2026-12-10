@@ -1622,7 +1622,8 @@ html[data-theme="light"] .ch-det,html[data-theme="light"] .ss-comm-prev{backgrou
 .set-tabs,.ins-tabs{background:var(--glass-control);border:1px solid var(--glass-border);border-radius:8px;padding:3px}
 .set-tab,.ins-tab{border-radius:6px!important}
 .set-tab.on,.ins-tab.on{background:var(--glass-panel-strong)!important;box-shadow:inset 0 1px 0 var(--glass-highlight),0 3px 9px rgba(0,0,0,.10)}
-.gf-chip,.fn-chip,.g-funnel-pill,.g-brand-pill{background:var(--glass-control)!important;border-color:var(--glass-border)!important;box-shadow:inset 0 1px 0 var(--glass-highlight)}
+.gf-chip,.fn-chip,.g-funnel-pill,.g-brand-pill{box-shadow:inset 0 1px 0 var(--glass-highlight)}
+.gf-chip:not(.on),.fn-chip:not(.on),.g-funnel-pill:not(.on),.g-brand-pill:not(.on){background:var(--glass-control)!important;border-color:var(--glass-border)!important}
 
 /* Floating feedback surfaces */
 .toast,.ttip,.bulk-bar,.sh-box,.drop-overlay-inner{
@@ -1741,7 +1742,7 @@ html[data-theme="light"] body{
 }
 .tb-icon,.tb-btn,.user-pill,.active-file-pill,.tb-client,.tb-range,.tb-in,.tb-zv,
 .mf-field input,.mf-field select,.mf-field textarea,.ss-body input,.ss-body select,
-.ins-filters input,.mg-group input,.qe-pop input,.gf-chip,.fn-chip,.g-funnel-pill,.g-brand-pill{
+.ins-filters input,.mg-group input,.qe-pop input,.gf-chip:not(.on),.fn-chip:not(.on),.g-funnel-pill:not(.on),.g-brand-pill:not(.on){
    background:var(--glass-specular),var(--glass-control)!important;
 }
 .tb-cta,.mbtn.pri{
@@ -2343,3 +2344,25 @@ body.bulk-on .gantt{padding-bottom:84px}
    .bulk-bar .bb-split{gap:6px}
    body.bulk-on .gantt{padding-bottom:140px}
 }
+
+/* ============================================================
+   FEEDBACK v56 — leesbaarheid: witte tekst op lichte glass-vlakken
+   ============================================================ */
+
+/* Het glass-vlak overschrijft de donkere achtergrond van de jaarbudgetregel;
+   de witte tekst viel daardoor weg in de lichte modus. */
+.gantt .g-row.g-jaar .g-label,
+.gantt .g-row.g-jaar .g-budget{color:var(--heading)}
+
+/* Zelfde patroon in de tabellen van Inzichten (Inkoop, Potjes, Doelgroep …). */
+html[data-theme="light"] .ins-table th{color:var(--heading)}
+
+/* Huidige week in de kop: lichtrode cel met donkerrode cijfers. */
+html[data-theme="light"] .gantt .gh-nw{color:#991b1b}
+
+/* Welkomstscherm: de regel rond "sleep een .json" heeft een inline witte kleur. */
+html[data-theme="light"] #W .wdr p{color:#526078!important}
+
+/* Geactualiseerde flight: planned/actual-bedragen leesbaar op donker glass. */
+html[data-theme="dark"] .act-compare input.act-planned{color:var(--text-2)!important}
+html[data-theme="dark"] .act-compare input.act-actual{color:#fdba74!important}

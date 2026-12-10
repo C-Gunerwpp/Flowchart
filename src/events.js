@@ -11,7 +11,7 @@
 (function (FS) {
   'use strict';
 
-  const { findCampaignIndex, weekToDate, dateToWeek } = FS.utils;
+  const { findCampaignIndex, weekToDateNear, weekRangeLabel } = FS.utils;
   const C = FS.constants;
 
   /** Show main app, hide welcome. */
@@ -676,7 +676,7 @@
         const f = camp.segs[fi];
         h += `<div class="tt-budget">${esc(formatCurrency(FS.calc.flightBudget(f)))}</div>`
           + `<div class="tt-flight">${esc(f.n || 'Flight')}</div>`
-          + `<div class="tt-meta">Week ${dateToWeek(f.sd)} – ${dateToWeek(f.ed)}</div>`;
+          + `<div class="tt-meta">${esc(weekRangeLabel(f.sd, f.ed))}</div>`;
         if (f.cb || f.tc) {
           h += `<div class="tt-costs">`
             + (f.cb ? `<span class="tt-cost tt-crea">🎨 ${esc(formatK(f.cb))}</span>` : '')
@@ -1089,7 +1089,7 @@
           const wk = parseInt(el.value, 10);
           if (wk >= 1 && wk <= 53) {
             const prevSd = f.sd; const prevEd = f.ed;
-            f.sd = weekToDate(wk);
+            f.sd = weekToDateNear(wk, f.sd, null, f.ed);
             FS.modals.clampFlightTactics(ci, fi, prevSd, prevEd, re);
           }
           return;
@@ -1098,7 +1098,7 @@
           const wk = parseInt(el.value, 10);
           if (wk >= 1 && wk <= 53) {
             const prevSd = f.sd; const prevEd = f.ed;
-            f.ed = weekToDate(wk);
+            f.ed = weekToDateNear(wk, f.ed, f.sd, null);
             if (f.ed < f.sd) f.ed = f.sd;
             FS.modals.clampFlightTactics(ci, fi, prevSd, prevEd, re);
           }
@@ -1153,12 +1153,12 @@
         }
         if (el.id === 'mTsw') {
           const wk = parseInt(el.value, 10);
-          if (wk >= 1 && wk <= 53) { t.sd = weekToDate(wk); if (t.sd < fl.sd) t.sd = fl.sd; re(); }
+          if (wk >= 1 && wk <= 53) { t.sd = weekToDateNear(wk, t.sd, fl.sd, fl.ed); if (t.sd < fl.sd) t.sd = fl.sd; re(); }
           return;
         }
         if (el.id === 'mTew') {
           const wk = parseInt(el.value, 10);
-          if (wk >= 1 && wk <= 53) { t.ed = weekToDate(wk); if (t.ed < t.sd) t.ed = t.sd; if (t.ed > fl.ed) t.ed = fl.ed; re(); }
+          if (wk >= 1 && wk <= 53) { t.ed = weekToDateNear(wk, t.ed, t.sd, fl.ed); if (t.ed < t.sd) t.ed = t.sd; if (t.ed > fl.ed) t.ed = fl.ed; re(); }
           return;
         }
         // mTb is readonly — wordt automatisch berekend uit de kanaalbudgetten.

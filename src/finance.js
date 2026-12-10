@@ -4,7 +4,7 @@
 (function (FS) {
   'use strict';
 
-  const { escapeHtml: esc, escapeAttr: a, formatCurrency2: fC, dateToWeek, today } = FS.utils;
+  const { escapeHtml: esc, escapeAttr: a, formatCurrency2: fC, weekRangeLabel, today } = FS.utils;
   const expandedFlights = new Set();
   const collapsedCampaigns = new Set();
   let activeView = 'planning';
@@ -194,7 +194,7 @@
     const isOpen = expandedFlights.has(key);
     const diffLabel = snapshot.difference > 0 ? 'Nog te factureren'
       : snapshot.difference < 0 ? 'Te veel gefactureerd' : 'Verschil';
-    const period = flight.sd && flight.ed ? `W${dateToWeek(flight.sd)}–W${dateToWeek(flight.ed)}` : 'Geen periode';
+    const period = flight.sd && flight.ed ? weekRangeLabel(flight.sd, flight.ed) : 'Geen periode';
     const poLabel = `${snapshot.poCount} PO/ID`;
     const actualMeta = snapshot.actualized ? `Actual${flight.actualizedAt ? ` · ${flight.actualizedAt}` : ''}` : 'Nog niet actual';
     return `<article class="fin-campaign fin-flight status-${snapshot.billingState}${snapshot.completed ? ' is-completed' : ''}${snapshot.attention ? ' is-attention' : ''}" data-camp-id="${a(snapshot.campaign.id)}" data-flight-index="${snapshot.flightIndex}">`

@@ -92,6 +92,14 @@ Open **Instellingen → Budget & kosten → Handling Fee per kanaal** en zet **S
 - Planned media levert eerst een prognose. Zodra flights worden geactualiseerd, vervangen werkelijke tactic-/kanaalbedragen de planning; open flights blijven planned in de prognose.
 - Alleen media telt mee in de staffel. Creatie, tooling en uren blijven buiten de feegrondslag.
 
+### Gebroken boekjaar en weeknummers
+
+Kies via **Weergave → Periode** een startmaand die bij het boekjaar van de klant past (bijv. jul '26 – jun '27).
+
+- Weeknummers zijn altijd de echte ISO-weken van de datum, ongeacht het gekozen **Jaar**. Een flight van november tot februari toont dus `W45 '26–W8 '27` in plaats van week 1 of 53.
+- Ligt een periode (deels) buiten het gekozen jaar, dan staat het jaartal bij de week (`W9–W16 '27`).
+- Een getypt weeknummer in de flight- of tactic-modal valt in het jaar dat bij de huidige datum past: eindweek 8 na startweek 45 komt in het volgende jaar.
+
 ## Branch en workflow
 
 - Deze wijzigingen zijn aangebracht op branch `Verbeterd`.

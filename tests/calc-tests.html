@@ -784,6 +784,43 @@
     eq(FS.state.jaarTotal, 103000);
   });
 
+  /* ============ weeknummers (gebroken boekjaar) ============ */
+  group('weeknummers over de jaargrens');
+  test('weeknummer hangt niet af van het gekozen jaar', () => {
+    setup([]);
+    FS.state.year = 2026;
+    eq(FS.utils.dateToWeek('2027-02-28'), 8);
+    FS.state.year = 2027;
+    eq(FS.utils.dateToWeek('2026-11-02'), 45);
+    eq(FS.utils.dateToWeek('2027-01-01'), 53, '1 jan 2027 valt in ISO-week 53 van 2026');
+  });
+  test('weeklabel toont het jaar zodra de periode buiten het actieve jaar valt', () => {
+    setup([]);
+    FS.state.year = 2026;
+    eq(FS.utils.weekRangeLabel('2026-07-06', '2026-08-30'), 'W28–W35');
+    eq(FS.utils.weekRangeLabel('2026-11-02', '2027-02-28'), "W45 '26–W8 '27");
+    eq(FS.utils.weekRangeLabel('2027-03-01', '2027-04-25'), "W9–W16 '27");
+  });
+  test('weekspan telt door over de jaargrens', () => {
+    eq(FS.utils.weekSpan('2026-12-21', '2027-01-10'), 3);
+  });
+  test('getypte week volgt de periode over de jaargrens', () => {
+    setup([]);
+    FS.state.year = 2026;
+    eq(FS.utils.weekToDateNear(10, '2027-02-28', '2026-11-02', null), '2027-03-08', 'eindweek na startweek 45');
+    eq(FS.utils.weekToDateNear(50, '2027-02-28', '2026-11-02', null), '2026-12-07');
+    eq(FS.utils.weekToDateNear(2, '2026-11-02', null, '2027-02-28'), '2027-01-11', 'startweek schuift naar volgend jaar');
+    FS.state.year = 2027;
+    eq(FS.utils.weekToDateNear(44, '2026-11-02', null, '2027-02-28'), '2026-10-26', 'los van het gekozen jaar');
+  });
+  test('getypte week binnen één kalenderjaar blijft in dat jaar', () => {
+    setup([]);
+    FS.state.year = 2026;
+    eq(FS.utils.weekToDateNear(40, '2026-03-16', '2026-03-02', null), '2026-09-28');
+    eq(FS.utils.weekToDateNear(5, '2026-09-28', null, '2026-11-08'), '2026-01-26');
+    eq(FS.utils.weekToDateNear(20, '2026-03-02', null, '2026-03-22'), '2026-05-11', 'geen sprong naar een ver jaar');
+  });
+
   /* ============ Klaar ============ */
   const sum = document.getElementById('sum');
   if (fail === 0) {
