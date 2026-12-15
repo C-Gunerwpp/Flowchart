@@ -2366,3 +2366,86 @@ html[data-theme="light"] #W .wdr p{color:#526078!important}
 /* Geactualiseerde flight: planned/actual-bedragen leesbaar op donker glass. */
 html[data-theme="dark"] .act-compare input.act-planned{color:var(--text-2)!important}
 html[data-theme="dark"] .act-compare input.act-actual{color:#fdba74!important}
+
+/* ============================================================
+   KLANTVERSIE v57 — alleen-lezen HTML-export (html.fs-readonly)
+   ============================================================ */
+
+/* Badge in de topbar, alleen zichtbaar in een klantversie. */
+.ro-badge{display:none}
+html.fs-readonly .ro-badge{
+   display:inline-flex;
+   align-items:center;
+   gap:6px;
+   padding:6px 12px;
+   border:1px solid var(--glass-border);
+   border-radius:14px;
+   background:var(--glass-control);
+   box-shadow:inset 0 1px 0 var(--glass-highlight);
+   color:var(--text-2);
+   font-size:9px;
+   font-weight:700;
+   white-space:nowrap;
+}
+
+/* Bewerken, laden en opslaan bestaan niet in een klantversie. */
+html.fs-readonly .ro-hide,
+html.fs-readonly #W,
+html.fs-readonly .drop-overlay{display:none!important}
+html.fs-no-finance .workspace-tabs{display:none!important}
+html.fs-readonly .tb-client input{cursor:default}
+
+/* Detailvensters: gegevens blijven leesbaar, bedieningselementen verdwijnen. */
+.mb-readonly .mf-actions,
+.mb-readonly .m-section .mbtn,
+.mb-readonly .m-item-mv,
+.mb-readonly .act-banner,
+.mb-readonly .lbl-help,
+.mb-readonly .pal-label,
+.mb-readonly .pal-chev,
+.mb-readonly .mf-aud-add,
+.mb-readonly .mf-aud-del,
+.mb-readonly .ef-placeholder{display:none!important}
+.mb-readonly .pal-trigger{padding:4px;cursor:default}
+.mb-readonly .fn-chip{cursor:default}
+.mb-readonly .fn-chip:hover{border-color:var(--glass-border)}
+.mb-readonly input[readonly],
+.mb-readonly textarea[readonly],
+.mb-readonly select:disabled{cursor:default;opacity:1}
+.mb-readonly select:disabled{-webkit-appearance:none;appearance:none}
+.mb-readonly input[readonly]:focus,
+.mb-readonly textarea[readonly]:focus{border-color:var(--glass-border)!important;box-shadow:inset 0 1px 0 var(--glass-highlight)!important}
+.mb-readonly input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+.mb-readonly input[type="number"]::-webkit-inner-spin-button,
+.mb-readonly input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.mb-readonly input[type="date"]::-webkit-calendar-picker-indicator{display:none}
+
+/* Finance in een klantversie: bekijken, zoeken en filteren; niets boeken. */
+html.fs-readonly #financeView [data-fin-action="add-po"],
+html.fs-readonly #financeView [data-fin-action="delete-po"],
+html.fs-readonly #financeView [data-fin-action="add-invoice"],
+html.fs-readonly #financeView [data-fin-action="add-credit"],
+html.fs-readonly #financeView [data-fin-action="delete-entry"],
+html.fs-readonly #financeView [data-fin-action="new-campaign"],
+html.fs-readonly #financeView .fin-no-flights,
+html.fs-readonly #financeView .fin-attention-toggle:not(.on),
+html.fs-readonly #financeView .fin-complete-toggle:not(.on){display:none!important}
+html.fs-readonly #financeView .fin-attention-toggle,
+html.fs-readonly #financeView .fin-complete-toggle{pointer-events:none}
+html.fs-readonly #financeView .fin-details input[readonly],
+html.fs-readonly #financeView .fin-details select:disabled{cursor:default;opacity:1}
+html.fs-readonly #financeView .fin-details select:disabled{-webkit-appearance:none;appearance:none}
+html.fs-readonly #financeView .fin-details input[type="number"]{-moz-appearance:textfield;appearance:textfield}
+html.fs-readonly #financeView .fin-details input[type="number"]::-webkit-inner-spin-button,
+html.fs-readonly #financeView .fin-details input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+html.fs-readonly #financeView .fin-details input[type="date"]::-webkit-calendar-picker-indicator{display:none}
+
+/* Keuzevenster bij het maken van een klantversie. */
+.share-dlg{text-align:left;font-size:12px;line-height:1.55}
+.share-dlg>strong{display:block;margin-bottom:6px;font-size:14px}
+.share-dlg p{margin:0 0 12px;color:var(--text-2)}
+.share-opt{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--glass-border);border-radius:10px;background:var(--glass-control);cursor:pointer}
+.share-opt input{margin-top:3px;accent-color:var(--primary)}
+.share-opt span{display:flex;flex-direction:column;gap:2px;font-weight:700;color:var(--heading)}
+.share-opt small{font-size:11px;font-weight:500;color:var(--text-2)}
+.share-dlg .share-note{margin:0;font-size:11px}

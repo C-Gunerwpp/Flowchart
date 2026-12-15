@@ -11,7 +11,8 @@
 
   function init() {
     const gantt = document.getElementById('gantt');
-    if (!gantt) return;
+    // Klantversie: geen verslepen of resizen; zoomen blijft wel werken.
+    if (!gantt || FS.readOnly) return;
 
     gantt.addEventListener('mousedown', onMouseDown);
     gantt.addEventListener('mousemove', onHover);

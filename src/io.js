@@ -44,6 +44,9 @@
 
   /** Werkelijk schrijven naar localStorage; aanroepen via debounced autoSave. */
   function writeLocal() {
+    // Een klantversie bewaart niets: zo blijft de opslag van de ontvanger
+    // (en die van een collega die het bestand opent) onaangeroerd.
+    if (FS.readOnly) return;
     const s = FS.state;
     try {
       const clientInput = document.getElementById('clientIn');
@@ -140,16 +143,30 @@
     return probs;
   }
 
-  function saveFile() {
+  function dateStamp(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  }
+
+  function downloadBlob(blob, filename) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(link.href);
+  }
+
+  /** Het plan in dezelfde vorm als een opgeslagen .json-bestand. Verwijst naar
+   *  de live state; serialiseer of kopieer voordat je het aanpast. */
+  function buildPayload() {
     const s = FS.state;
     const ci = document.getElementById('clientIn');
     if (ci) s.client = ci.value;
     const now = new Date();
-    const ds = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-    const name = `${makeFilenamePrefix()}flowchart-${ds}`;
-    const payload = {
+    return {
       meta: {
-        name,
+        name: `${makeFilenamePrefix()}flowchart-${dateStamp(now)}`,
         modified: now.toISOString(),
         author: (FS.locks && FS.locks.getUserName && FS.locks.getUserName()) || '',
         client: s.client,
@@ -170,15 +187,14 @@
       campaigns: s.campaigns,
       nextId: s.nextId,
     };
+  }
+
+  function saveFile() {
+    const payload = buildPayload();
+    const name = payload.meta.name;
     if (FS.locks) FS.locks.stampPayload(payload);
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `${name}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(link.href);
+    downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }), `${name}.json`);
+    const s = FS.state;
     if (FS.locks) {
       FS.locks.setActiveFile({
         name: `${name}.json`,
@@ -217,70 +233,77 @@
     reader.readAsText(file);
   }
 
+  /** Zet een plan (zelfde vorm als een opgeslagen .json) in de state. Raakt
+   *  geen opslag, geschiedenis, recente bestanden of meldingen aan. */
+  function applyPlanData(d) {
+    const s = FS.state;
+    const settings = d.settings || {};
+    s.budgetJournal = settings.budget && settings.budget.base !== undefined
+      ? settings.budget
+      : { base: settings.jaar || FS.constants.DEFAULT_BASE_BUDGET, mods: [] };
+    FS.calc.calcJaar();
+    if (settings.creatie && settings.creatie.mods !== undefined) {
+      s.creatieJournal = settings.creatie;
+    } else {
+      const cv = settings.creatie || 0;
+      s.creatieJournal = { mods: cv > 0 ? [{ a: cv, n: 'Overig' }] : [] };
+    }
+    if (settings.tooling && settings.tooling.mods !== undefined) {
+      s.toolingJournal = settings.tooling;
+    } else {
+      const tv = settings.tooling || 0;
+      s.toolingJournal = { mods: tv > 0 ? [{ a: tv, n: 'Overig' }] : [] };
+    }
+    if (settings.uren && settings.uren.mods !== undefined) {
+      s.urenJournal = settings.uren;
+    } else {
+      s.urenJournal = { mods: [] };
+    }
+    s.funnelStages = FS.state.normalizeFunnelStages(settings.funnelStages);
+    s.fees = settings.fees || {};
+    s.feeTiers = FS.state.mergeFeeTiers(settings.feeTiers);
+    s.year = settings.year || FS.constants.DEFAULT_YEAR;
+    s.settings = FS.state.mergeSettings(settings.user);
+    applyViewSnapshot(settings.view, s.year);
+    s.client = (d.meta && d.meta.client) || '';
+    s.campaigns = d.campaigns;
+    s.nextId = d.nextId || 100;
+    normalize(s.campaigns);
+    const ciEl = document.getElementById('clientIn');
+    if (ciEl) ciEl.value = s.client;
+    s.selectedCamp = null;
+    s.selectedFlight = null;
+    s.selectedTactic = null;
+  }
+
   function applyLoadedData(d, file) {
     try {
-        const s = FS.state;
-        const settings = d.settings || {};
-        s.budgetJournal = settings.budget && settings.budget.base !== undefined
-          ? settings.budget
-          : { base: settings.jaar || FS.constants.DEFAULT_BASE_BUDGET, mods: [] };
-        FS.calc.calcJaar();
-        if (settings.creatie && settings.creatie.mods !== undefined) {
-          s.creatieJournal = settings.creatie;
-        } else {
-          const cv = settings.creatie || 0;
-          s.creatieJournal = { mods: cv > 0 ? [{ a: cv, n: 'Overig' }] : [] };
-        }
-        if (settings.tooling && settings.tooling.mods !== undefined) {
-          s.toolingJournal = settings.tooling;
-        } else {
-          const tv = settings.tooling || 0;
-          s.toolingJournal = { mods: tv > 0 ? [{ a: tv, n: 'Overig' }] : [] };
-        }
-        if (settings.uren && settings.uren.mods !== undefined) {
-          s.urenJournal = settings.uren;
-        } else {
-          s.urenJournal = { mods: [] };
-        }
-        s.funnelStages = FS.state.normalizeFunnelStages(settings.funnelStages);
-        s.fees = settings.fees || {};
-        s.feeTiers = FS.state.mergeFeeTiers(settings.feeTiers);
-        s.year = settings.year || FS.constants.DEFAULT_YEAR;
-        s.settings = FS.state.mergeSettings(settings.user);
-        applyViewSnapshot(settings.view, s.year);
-        s.client = (d.meta && d.meta.client) || '';
-        s.campaigns = d.campaigns;
-        s.nextId = d.nextId || 100;
-        normalize(s.campaigns);
-        const ciEl = document.getElementById('clientIn');
-        if (ciEl) ciEl.value = s.client;
-        s.selectedCamp = null;
-        s.selectedFlight = null;
-        s.selectedTactic = null;
-        FS.modals.closeModal();
-        FS.modals.closeSett();
-        FS.events.showApp();
-        autoSave.flush();
-        if (FS.history && FS.history.reset) FS.history.reset();
-        if (FS.locks) {
-          FS.locks.setActiveFile({
-            name: (file && file.name) || 'plan.json',
-            editedBy: (d.meta && d.meta.editedBy) || null,
-            editedAt: (d.meta && d.meta.editedAt) || null,
-          });
-          FS.locks.pushRecent({
-            name: (file && file.name) || 'plan.json',
-            label: s.client || (d.meta && d.meta.name) || 'Plan',
-            ts: Date.now(),
-            editedBy: (d.meta && d.meta.editedBy) || null,
-            campaigns: s.campaigns.length,
-          });
-        }
-        if (FS.toast) FS.toast.show(`${s.campaigns.length} campagnes geladen${s.client ? ' — ' + s.client : ''}`, 'success');
-      } catch (x) {
-        if (FS.toast) FS.toast.show(`Fout: ${x.message}`, 'error', 5000);
-        else alert(`Fout: ${x.message}`);
+      const s = FS.state;
+      applyPlanData(d);
+      FS.modals.closeModal();
+      FS.modals.closeSett();
+      FS.events.showApp();
+      autoSave.flush();
+      if (FS.history && FS.history.reset) FS.history.reset();
+      if (FS.locks) {
+        FS.locks.setActiveFile({
+          name: (file && file.name) || 'plan.json',
+          editedBy: (d.meta && d.meta.editedBy) || null,
+          editedAt: (d.meta && d.meta.editedAt) || null,
+        });
+        FS.locks.pushRecent({
+          name: (file && file.name) || 'plan.json',
+          label: s.client || (d.meta && d.meta.name) || 'Plan',
+          ts: Date.now(),
+          editedBy: (d.meta && d.meta.editedBy) || null,
+          campaigns: s.campaigns.length,
+        });
       }
+      if (FS.toast) FS.toast.show(`${s.campaigns.length} campagnes geladen${s.client ? ' — ' + s.client : ''}`, 'success');
+    } catch (x) {
+      if (FS.toast) FS.toast.show(`Fout: ${x.message}`, 'error', 5000);
+      else alert(`Fout: ${x.message}`);
+    }
   }
 
   function exportCSV() {
@@ -420,15 +443,11 @@
       h += `<tr class="tot"><td>Totaal</td><td>${s.jaarTotal}</td><td></td></tr></table>`;
     }
     h += `</body></html>`;
-    const blob = new Blob(['\ufeff' + h], { type: 'application/vnd.ms-excel' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `${makeFilenamePrefix()}flowchart-export.xls`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(link.href);
+    downloadBlob(new Blob(['\ufeff' + h], { type: 'application/vnd.ms-excel' }), `${makeFilenamePrefix()}flowchart-export.xls`);
   }
 
-  FS.io = { autoSave, writeLocal, hasLocal, loadLocal, saveFile, loadFile, exportCSV, exportXLS, validateImport };
+  FS.io = {
+    autoSave, writeLocal, hasLocal, loadLocal, saveFile, loadFile, exportCSV, exportXLS, validateImport,
+    buildPayload, applyPlanData, downloadBlob, dateStamp, filenamePrefix: makeFilenamePrefix,
+  };
 })(window.FS = window.FS || {});

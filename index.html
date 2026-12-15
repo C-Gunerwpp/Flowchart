@@ -8,7 +8,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>Flowchart Studio</title>
-  <link rel="icon" type="image/svg+xml" href="assets/logo-icon.svg?v=56" />
+  <link rel="icon" type="image/svg+xml" href="assets/logo-icon.svg?v=57" />
   <script>
     (function () {
       try {
@@ -20,12 +20,12 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="styles.css?v=56" />
+  <link rel="stylesheet" href="styles.css?v=57" />
 </head>
 <body>
 <div class="ttip" id="ttip" role="tooltip" aria-hidden="true"></div>
 <input type="file" id="FI" accept=".json" style="display:none" aria-hidden="true">
-<div id="W"><img class="w-logo" src="assets/logo-dark.svg?v=56" alt="Flowchart Studio" style="width:86px;height:86px;margin-bottom:20px"><span style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);padding:6px 16px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:2px;margin-bottom:24px;display:inline-block">WPP MEDIA</span><h1 class="wtt">Flowchart Studio</h1><div class="wa"><button class="wbtn wbl" id="wl" title="Laad een eerder opgeslagen plan">&#128194; Laden<span class="winfo" title="Je laadt een eerder opgeslagen .json-bestand" aria-label="Alleen .json-bestanden">i</span></button><button class="wbtn wbn" id="wn">&#10024; Nieuw</button></div><div class="wdr" id="wd"><div style="font-size:36px;margin-bottom:6px">&#128196;</div><p style="font-size:11px;color:rgba(255,255,255,.5)">Of <b style="color:rgba(255,255,255,.8)">sleep een .json</b> hierheen</p></div><button class="wre" id="wr">&#128260; Vorige sessie</button><div id="recentList" class="recent-list" style="display:none"></div></div>
+<div id="W"><img class="w-logo" src="assets/logo-dark.svg?v=57" alt="Flowchart Studio" style="width:86px;height:86px;margin-bottom:20px"><span style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);padding:6px 16px;border-radius:20px;font-size:10px;font-weight:700;letter-spacing:2px;margin-bottom:24px;display:inline-block">WPP MEDIA</span><h1 class="wtt">Flowchart Studio</h1><div class="wa"><button class="wbtn wbl" id="wl" title="Laad een eerder opgeslagen plan">&#128194; Laden<span class="winfo" title="Je laadt een eerder opgeslagen .json-bestand" aria-label="Alleen .json-bestanden">i</span></button><button class="wbtn wbn" id="wn">&#10024; Nieuw</button></div><div class="wdr" id="wd"><div style="font-size:36px;margin-bottom:6px">&#128196;</div><p style="font-size:11px;color:rgba(255,255,255,.5)">Of <b style="color:rgba(255,255,255,.8)">sleep een .json</b> hierheen</p></div><button class="wre" id="wr">&#128260; Vorige sessie</button><div id="recentList" class="recent-list" style="display:none"></div></div>
 <div class="drop-overlay" id="dropOverlay"><div class="drop-overlay-inner">📂 Laat los om dit plan te openen</div></div>
 <div id="A">
   <div class="topbar">
@@ -36,11 +36,12 @@
       </div>
       <span class="active-file-pill" id="activeFilePill" style="display:none" title="Actief bestand"></span>
       <div class="tb-client"><span class="tb-client-label">Klant</span><input id="clientIn" type="text" placeholder="Klantnaam..." value=""></div>
+      <span class="ro-badge" id="roBadge" title="Je kunt alles bekijken, maar niets wijzigen.">&#128065; Alleen lezen</span>
     </div>
     <div class="tb-right">
-      <button class="tb-icon" id="btnUndo" title="Ongedaan maken (Ctrl+Z)" disabled>&#8630;</button>
-      <button class="tb-icon" id="btnRedo" title="Opnieuw (Ctrl+Y)" disabled>&#8631;</button>
-      <span class="tb-sep"></span>
+      <button class="tb-icon ro-hide" id="btnUndo" title="Ongedaan maken (Ctrl+Z)" disabled>&#8630;</button>
+      <button class="tb-icon ro-hide" id="btnRedo" title="Opnieuw (Ctrl+Y)" disabled>&#8631;</button>
+      <span class="tb-sep ro-hide"></span>
       <div class="tb-pop" id="viewPop">
         <button class="tb-icon" id="btnView" title="Weergave: zoom, periode en jaar" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></button>
         <div class="tb-pop-panel">
@@ -56,23 +57,24 @@
         <button class="tb-icon" id="btnMore" title="Meer acties" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
         <div class="tb-menu-list" role="menu">
           <button class="tb-menu-item with-ic" id="btnIns" role="menuitem"><span class="mi-ic">&#128202;</span>Inzichten</button>
-          <button class="tb-menu-item with-ic" id="btnCollab" role="menuitem"><span class="mi-ic">&#128451;</span>Versies</button>
-          <button class="tb-menu-item with-ic" id="btnMerge" role="menuitem"><span class="mi-ic">&#127970;</span>Merken samenvoegen</button>
+          <button class="tb-menu-item with-ic ro-hide" id="btnCollab" role="menuitem"><span class="mi-ic">&#128451;</span>Versies</button>
+          <button class="tb-menu-item with-ic ro-hide" id="btnMerge" role="menuitem"><span class="mi-ic">&#127970;</span>Merken samenvoegen</button>
           <div class="tb-menu-sep"></div>
           <div class="tb-menu-sub">Exporteren</div>
-          <button class="tb-menu-item with-ic" data-act="csv" role="menuitem"><span class="mi-ic">&#128196;</span>CSV bestand</button>
+          <button class="tb-menu-item with-ic ro-hide" data-act="csv" role="menuitem"><span class="mi-ic">&#128196;</span>CSV bestand</button>
           <button class="tb-menu-item with-ic" data-act="xls" role="menuitem"><span class="mi-ic">&#128200;</span>XLS bestand</button>
           <button class="tb-menu-item with-ic" data-act="pdf" role="menuitem"><span class="mi-ic">&#128424;</span>PDF (print)</button>
-          <div class="tb-menu-sep"></div>
-          <button class="tb-menu-item with-ic" id="btnLoad" role="menuitem"><span class="mi-ic">&#128194;</span>Laden…</button>
-          <button class="tb-menu-item with-ic" id="btnSett" role="menuitem"><span class="mi-ic">&#9881;&#65039;</span>Instellingen</button>
+          <button class="tb-menu-item with-ic ro-hide" data-act="share" role="menuitem" title="Eén HTML-bestand voor je klant: alles bekijken, niets wijzigen"><span class="mi-ic">&#128228;</span>Klantversie (HTML)</button>
+          <div class="tb-menu-sep ro-hide"></div>
+          <button class="tb-menu-item with-ic ro-hide" id="btnLoad" role="menuitem"><span class="mi-ic">&#128194;</span>Laden…</button>
+          <button class="tb-menu-item with-ic ro-hide" id="btnSett" role="menuitem"><span class="mi-ic">&#9881;&#65039;</span>Instellingen</button>
         </div>
       </div>
-      <span class="tb-sep"></span>
-      <button class="user-pill" id="userPill" title="Klik om je naam in te stellen of te wijzigen — deze naam wordt vastgelegd in elk plan dat je opslaat">&#9999;&#65039; Naam</button>
-      <button class="tb-btn save" id="btnSave">&#128190; Opslaan</button>
-      <button class="tb-cta" id="btnNewCampTop" title="Nieuwe campagne toevoegen">+ Nieuwe campagne</button>
-      <span class="tb-status" id="autoSaveStatus">&#8211;</span>
+      <span class="tb-sep ro-hide"></span>
+      <button class="user-pill ro-hide" id="userPill" title="Klik om je naam in te stellen of te wijzigen — deze naam wordt vastgelegd in elk plan dat je opslaat">&#9999;&#65039; Naam</button>
+      <button class="tb-btn save ro-hide" id="btnSave">&#128190; Opslaan</button>
+      <button class="tb-cta ro-hide" id="btnNewCampTop" title="Nieuwe campagne toevoegen">+ Nieuwe campagne</button>
+      <span class="tb-status ro-hide" id="autoSaveStatus">&#8211;</span>
     </div>
   </div>
   <nav class="workspace-tabs" aria-label="Werkruimte" role="tablist">
@@ -91,22 +93,23 @@
 <div class="modal-bg" id="insBg"><div class="modal ins-modal"><div class="modal-head"><div class="modal-nav"><strong>&#128202; Inzichten &amp; rapportage</strong></div><button class="modal-close" id="insClose">&#10005;</button></div><div class="modal-body" id="insBody"></div></div></div>
 <div class="modal-bg" id="mergeBg"><div class="modal"><div class="modal-head"><div class="modal-nav"><strong>&#127970; Merken samenvoegen</strong></div><button class="modal-close" id="mergeClose">&#10005;</button></div><div class="modal-body" id="mergeBody"></div></div></div>
 <div class="toast-wrap" id="toastWrap"></div>
-<script src="src/constants.js?v=56" defer></script>
-<script src="src/state.js?v=56" defer></script>
-<script src="src/utils.js?v=56" defer></script>
-<script src="src/viewport.js?v=56" defer></script>
-<script src="src/toast.js?v=56" defer></script>
-<script src="src/calc.js?v=56" defer></script>
-<script src="src/render.js?v=56" defer></script>
-<script src="src/modals.js?v=56" defer></script>
-<script src="src/finance.js?v=56" defer></script>
-<script src="src/insights.js?v=56" defer></script>
-<script src="src/history.js?v=56" defer></script>
-<script src="src/gantt-interact.js?v=56" defer></script>
-<script src="src/collab.js?v=56" defer></script>
-<script src="src/locks.js?v=56" defer></script>
-<script src="src/io.js?v=56" defer></script>
-<script src="src/merge.js?v=56" defer></script>
-<script src="src/events.js?v=56" defer></script>
+<script src="src/constants.js?v=57" defer></script>
+<script src="src/state.js?v=57" defer></script>
+<script src="src/utils.js?v=57" defer></script>
+<script src="src/viewport.js?v=57" defer></script>
+<script src="src/toast.js?v=57" defer></script>
+<script src="src/calc.js?v=57" defer></script>
+<script src="src/render.js?v=57" defer></script>
+<script src="src/modals.js?v=57" defer></script>
+<script src="src/finance.js?v=57" defer></script>
+<script src="src/insights.js?v=57" defer></script>
+<script src="src/history.js?v=57" defer></script>
+<script src="src/gantt-interact.js?v=57" defer></script>
+<script src="src/collab.js?v=57" defer></script>
+<script src="src/locks.js?v=57" defer></script>
+<script src="src/io.js?v=57" defer></script>
+<script src="src/merge.js?v=57" defer></script>
+<script src="src/share.js?v=57" defer></script>
+<script src="src/events.js?v=57" defer></script>
 </body>
 </html>

@@ -15,6 +15,7 @@ Flowchart Studio is een browsergebaseerde planningstool voor mediastrategieën. 
   - `modals.js` — campagne-, flight-, tactic- en settings-modals.
   - `finance.js` — facturen, credits en PO/ID-aansluiting per flight.
   - `io.js` — autosave (debounced), JSON save/load, CSV en XLS export.
+  - `share.js` — klantversie: alleen-lezen HTML-export en het openen daarvan.
   - `events.js` — event-bindings en bootstrap.
 - `package.json` — projectmetadata en scripts.
 - `.github/workflows/ci.yml` — GitHub Actions voor linting.
@@ -69,6 +70,17 @@ npm run format
 4. Pas kanalen, budgetten en metrics aan in de modalinterfaces.
 5. Open **Finance** om actuals per flight aan facturen, credits en PO/ID-nummers te koppelen.
 6. Exporteer naar JSON, CSV, XLS of print direct naar PDF.
+7. Deel het plan met je klant via **⋯ → Exporteren → Klantversie (HTML)**.
+
+### Klantversie (alleen lezen)
+
+Een klantversie is één `.html`-bestand met de app, de styling en het plan erin. De klant opent het met een dubbelklik in de browser, zonder JSON te laden en zonder internetverbinding (alleen het lettertype komt dan niet mee).
+
+- De klant kan alles bekijken: campagnes en flights in- en uitklappen, zoomen, de periode verschuiven, filters, details per campagne, flight en tactic (dubbelklik), Inzichten, printen naar PDF en een XLS-export.
+- Wijzigen kan niet: geen opslaan, laden, slepen, toevoegen, verwijderen of instellingen. Er wordt ook niets in de browser van de klant bewaard.
+- Het bestand opent zoals jij het plan zag bij het exporteren: dezelfde opengeklapte campagnes, periode, zoom en (zonder eigen voorkeur van de klant) hetzelfde thema.
+- Notities bij tactics, notities bij budgetwijzigingen en interne gegevens zoals je naam gaan nooit mee. **Finance** (facturen, credits en PO-nummers) kies je per export; standaard blijft Finance weg.
+- Maak de klantversie vanuit de online versie (GitHub Pages). Een lokaal geopende `index.html` (`file://`) mag de losse app-bestanden niet inlezen; je krijgt dan een melding.
 
 ### Finance
 

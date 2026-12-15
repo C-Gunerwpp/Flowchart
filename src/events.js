@@ -25,7 +25,7 @@
     FS.render.render();
     if (FS.history) FS.history.updateButtons();
     if (FS.ganttInteract) FS.ganttInteract.applyZoom();
-    if (FS.modals && FS.modals.notifyPendingActuals) {
+    if (!FS.readOnly && FS.modals && FS.modals.notifyPendingActuals) {
       setTimeout(() => FS.modals.notifyPendingActuals(), 600);
     }
   }
@@ -97,6 +97,7 @@
   /** Voeg een nieuwe campagne toe met een gegarandeerd uniek id en open de
    *  bewerk-modal. Gedeeld door de topbar-CTA, de lege-staat-knop en Ctrl+N. */
   function addCampaign() {
+    if (FS.readOnly) return;
     const s = FS.state;
     const newId = allocateCampaignId();
     const newCamp = {
@@ -286,10 +287,9 @@
 
   document.addEventListener('DOMContentLoaded', wireUp);
 
-  function wireUp() {
-    /* ----- Welkomstscherm ----- */
-    const fileInput = document.getElementById('FI');
-
+  /** Identiteit, recente plannen, welkomstscherm en plannen laden (kiezen of
+   *  slepen). Niet in een klantversie: die opent alleen het ingesloten plan. */
+  function wirePlanLoading(fileInput) {
     /* ----- Identiteit + recente plannen ----- */
     if (FS.locks) {
       FS.locks.updateUserPill();
@@ -364,6 +364,12 @@
       if (e.target.files[0]) FS.io.loadFile(e.target.files[0]);
       e.target.value = '';
     });
+  }
+
+  function wireUp() {
+    /* ----- Welkomstscherm ----- */
+    const fileInput = document.getElementById('FI');
+    if (!FS.readOnly) wirePlanLoading(fileInput);
 
     /* ----- Topbar ----- */
     document.getElementById('btnSave').addEventListener('click', FS.io.saveFile);
@@ -480,6 +486,7 @@
           if (act === 'csv') FS.io.exportCSV();
           else if (act === 'xls') FS.io.exportXLS();
           else if (act === 'pdf') window.print();
+          else if (act === 'share' && FS.share) FS.share.openExportDialog();
         });
       });
       document.addEventListener('click', (e) => {
@@ -758,6 +765,14 @@
         FS.modals.showFlightModal(ci, parseInt(fiEl.dataset.fi, 10));
         return;
       }
+      if (FS.readOnly) {
+        // Klantversie: alleen doorklikken van flight naar tactic, niets wijzigen.
+        const tacticItem = e.target.closest('.m-item[data-ti]');
+        if (tacticItem && !e.target.closest('.m-mv') && s.selectedFlight !== null && s.selectedTactic === null) {
+          FS.modals.showTacticModal(ci, s.selectedFlight, parseInt(tacticItem.dataset.ti, 10));
+        }
+        return;
+      }
       // Volgorde van tactics wijzigen (bepaalt ook de volgorde in de Gantt).
       const tacMv = e.target.closest('.m-mv');
       if (tacMv && s.selectedFlight !== null && s.selectedTactic === null) {
@@ -915,7 +930,7 @@
       if (ci < 0) return;
       const el = e.target;
       const s = FS.state;
-      if (modalSelectionLocked(s, ci)) return;
+      if (FS.readOnly || modalSelectionLocked(s, ci)) return;
 
       if (el.id === 'mCname') {
         s.campaigns[ci].label = el.value;
@@ -955,7 +970,7 @@
       if (ci < 0) return;
       const el = e.target;
       const s = FS.state;
-      if (modalSelectionLocked(s, ci)) return;
+      if (FS.readOnly || modalSelectionLocked(s, ci)) return;
 
       if (el.classList.contains('chv')) {
         if (s.selectedFlight === null || s.selectedTactic === null) return;
@@ -1513,6 +1528,8 @@
       // Ctrl/Cmd+Z (undo) en Ctrl+Y / Ctrl+Shift+Z (redo).
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
         const key = e.key.toLowerCase();
+        // Klantversie: alleen "naar vandaag"; andere combinaties houden hun browserfunctie.
+        if (FS.readOnly && key !== 't') return;
         if ((key === 'c' || key === 'v') && !e.shiftKey) {
           if (isClipboardTarget(e.target)) return;
           if (FS.finance && FS.finance.isActive()) return;
@@ -1571,7 +1588,7 @@
         return;
       }
       // Delete / Backspace: bulkselectie of de enkel geselecteerde Gantt-flight.
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !isClipboardTarget(e.target)) {
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !FS.readOnly && !isClipboardTarget(e.target)) {
         if (FS.finance && FS.finance.isActive()) return;
         if (bulkSelection.length > 0 && !overlayOpen()) {
           e.preventDefault();
@@ -1628,7 +1645,7 @@
       }
     });
 
-    if (FS.io.hasLocal()) document.getElementById('wr').classList.add('sh');
+    if (!FS.readOnly && FS.io.hasLocal()) document.getElementById('wr').classList.add('sh');
     if (FS.ganttInteract) FS.ganttInteract.init();
     if (FS.finance) FS.finance.init();
 
@@ -1641,6 +1658,8 @@
       }, 80);
     });
 
+    // Klantversie: direct het ingesloten plan openen, zonder welkomstscherm.
+    if (FS.readOnly && FS.share) FS.share.boot();
   }
 
   /** Pas alleen de nav-tekst aan zonder rest van de modal te raken. */
@@ -1693,6 +1712,7 @@
   let bulkSelection = [];
 
   function deleteSelectedFlight() {
+    if (FS.readOnly) return false;
     const modalBg = document.getElementById('modalBg');
     if (modalBg && modalBg.classList.contains('open')) return false;
 
@@ -1854,13 +1874,13 @@
       + part('bb-tool', 'Tooling', info.tooling, 'Tooling')
       + `</div>`
       + `<div class="bb-meta"><span class="bb-count">${esc(types.join(' · '))}</span>${note}</div>`
-      + `<button class="mbtn del" data-act="del" title="Selectie verwijderen">🗑<span class="bb-btn-txt"> Verwijder</span></button>`
+      + (FS.readOnly ? '' : `<button class="mbtn del" data-act="del" title="Selectie verwijderen">🗑<span class="bb-btn-txt"> Verwijder</span></button>`)
       + `<button class="bb-close" data-act="clear" title="Selectie opheffen (Esc)" aria-label="Selectie opheffen">✕</button>`;
   }
   FS.events.refreshBulkSelection = refreshBulkUI;
 
   function bulkDeleteSelection() {
-    if (!bulkSelection.length) return;
+    if (FS.readOnly || !bulkSelection.length) return;
     FS.modals.showConfirm(
       `<b>${bulkSelection.length}</b> item(s) verwijderen?`,
       (ok) => {
@@ -1894,7 +1914,14 @@
       el = document.createElement('div');
       el.id = 'shHelp';
       el.className = 'modal-bg sh-help';
-      const rows = [
+      const rows = FS.readOnly ? [
+        ['Ctrl+T', 'Spring naar huidige week'],
+        ['Klik op ▶ / ▼', 'Campagne of flight in- en uitklappen'],
+        ['Ctrl+klik', 'Campagne, flight of tactic aan budgetselectie toevoegen (ook Shift+klik)'],
+        ['Dubbelklik op campagne/flight', 'Details bekijken'],
+        ['?', 'Toon dit overzicht'],
+        ['Esc', 'Sluit venster / wis selectie'],
+      ] : [
         ['Ctrl+S', 'Opslaan in browser'],
         ['Ctrl+Shift+S', 'Download JSON-bestand'],
         ['Ctrl+N', 'Nieuwe campagne'],

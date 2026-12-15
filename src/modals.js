@@ -82,16 +82,34 @@
     FS.state.selectedTactic = null;
     FS.render.render();
   }
-  function openSett(tab) { setSettingsTab(tab); renderSettings(); document.getElementById('settBg').classList.add('open'); }
+  function openSett(tab) {
+    if (FS.readOnly) return;
+    setSettingsTab(tab);
+    renderSettings();
+    document.getElementById('settBg').classList.add('open');
+  }
   function closeSett() {
     document.getElementById('settBg').classList.remove('open');
     FS.render.render();
   }
 
+  /** Vergrendelde of alleen-lezen modal: velden blijven leesbaar, maar zijn
+   *  niet te wijzigen. In een klantversie geldt dat voor elke modal en tellen
+   *  ook ontgrendel-/heropenknoppen (`allow-locked`) niet mee. */
   function setModalLocked(body, locked) {
-    body.classList.toggle('mb-locked', !!locked);
-    if (!locked) return;
+    const readOnly = !!FS.readOnly;
+    body.classList.toggle('mb-locked', !!locked && !readOnly);
+    body.classList.toggle('mb-readonly', readOnly);
+    if (!locked && !readOnly) return;
     body.querySelectorAll('input,select,textarea,button').forEach((control) => {
+      if (readOnly) {
+        // Tekst-, getal- en datumvelden: readonly houdt ze leesbaar en kopieerbaar.
+        const textLike = control.tagName === 'TEXTAREA' || (control.tagName === 'INPUT'
+          && !['checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'color', 'range'].includes(control.type));
+        if (textLike) control.readOnly = true;
+        else control.disabled = true;
+        return;
+      }
       if (control.classList.contains('allow-locked') || control.closest('.allow-locked')) return;
       control.disabled = true;
     });
@@ -257,7 +275,7 @@
       + `<details class="ef-details"><summary class="ef-head">`
       + `<span class="ef-head-main"><span class="ef-icon">%</span><span class="ef-title"><strong>Handling fee &amp; CTC</strong>`
       + `<small>${esc(status)} · ${preview.scope === 'campaign' ? 'campagnestaffel' : preview.scope === 'flight' ? 'flightstaffel' : 'kanaalfee'}</small></span></span>`
-      + `<span class="ef-expand">Fee instellen</span></summary>`
+      + `<span class="ef-expand">${FS.readOnly ? 'Details' : 'Fee instellen'}</span></summary>`
       + `<div class="ef-detail-body"><span class="ef-mode ${isExcl ? 'excl' : 'incl'}"><strong>${esc(modeLabel)}</strong><small>${esc(modeNote)}</small></span>`
       + `<div class="ef-tiers">${tiers}</div>${placeholder}`
       + `<div class="ef-context">${esc(context)}</div></div></details>${error}`
@@ -301,7 +319,7 @@
       + `<option value="ao"${camp.sec === 'ao' ? ' selected' : ''}>Always-On</option>`
       + `</select></div></div>`;
     h += `<div class="mf-row"><div class="mf-field"><label>Budget<span class="lbl-help" title="Laat op 0 staan om automatisch het totaal van de flights te gebruiken.">?</span></label>`
-      + `<span class="cur-wrap"><span class="cur-sym">€</span><input id="mCbudget" type="number" value="${camp.budget || 0}" step="1000"></span></div>`
+      + `<span class="cur-wrap"><span class="cur-sym">€</span><input id="mCbudget" type="number" value="${FS.readOnly ? FS.calc.campaignBudget(camp) : camp.budget || 0}" step="1000"></span></div>`
       + `<div class="mf-field"><label>Kleur</label>${palHTML(camp.col)}</div></div>`;
     h += `<div class="mf-row"><div class="mf-field" style="flex:1"><label>Funnelfases<span class="lbl-help" title="Kies één of meer funnelstappen. Flights en tactics kunnen alleen binnen deze selectie kiezen; leeg = geen beperking.">?</span></label>`
       + funnelChips(camp.funnels, fnIds(), 'mCfunnels') + `</div></div>`;
@@ -318,7 +336,7 @@
     } else {
       camp.segs.forEach((f, fi) => {
         const stc = statusColor(f.st);
-        const needAct = FS.calc.flightNeedsActuals(f);
+        const needAct = !FS.readOnly && FS.calc.flightNeedsActuals(f);
         h += `<div class="m-item" data-fi="${fi}">`
           + `<div class="m-item-dot" style="background:${a(pickColor(f, camp))}"></div>`
           + `<div class="m-item-info"><div class="m-item-name">${esc(f.n || `Flight ${fi + 1}`)}`
@@ -410,7 +428,7 @@
       + `<input id="mFed" type="date" value="${a(f.ed)}" style="width:130px">`
       + `<input id="mFew" class="mf-week" type="number" value="${dateToWeek(f.ed)}" min="1" max="53"></div></div>`
       + `<div class="mf-field"><label>Budget<span class="lbl-help" title="Laat op 0 staan om automatisch het totaal van de tactics te gebruiken.">?</span></label>`
-      + `<span class="cur-wrap"><span class="cur-sym">€</span><input id="mFb" type="number" value="${f.b || 0}" step="1000"></span></div>`
+      + `<span class="cur-wrap"><span class="cur-sym">€</span><input id="mFb" type="number" value="${FS.readOnly ? FS.calc.flightBudget(f) : f.b || 0}" step="1000"></span></div>`
       + potFieldHTML
       + `</div>`;
 
@@ -573,8 +591,11 @@
       + `<div class="mf-field"><label>Verschil</label>${dHtml}</div></div>`;
 
     h += `<div class="mf-row"><div class="mf-field"><label>Kleur</label>${palHTML(t.col || '')}</div></div>`;
-    h += `<div class="mf-row"><div class="mf-field" style="flex:2"><label>Notities</label>`
-      + `<textarea id="mTnt" style="width:100%;min-height:40px;resize:vertical">${esc(t.nt || '')}</textarea></div></div>`;
+    // Notities zijn intern en gaan niet mee in een klantversie.
+    if (!FS.readOnly) {
+      h += `<div class="mf-row"><div class="mf-field" style="flex:2"><label>Notities</label>`
+        + `<textarea id="mTnt" style="width:100%;min-height:40px;resize:vertical">${esc(t.nt || '')}</textarea></div></div>`;
+    }
     h += `<div class="mf-actions"><button class="mbtn del" id="mTdel">🗑 Verwijder</button></div></div>`;
 
     // Enkelvoudige kanaalkeuze: per tactic precies één kanaal. Het budget van dat

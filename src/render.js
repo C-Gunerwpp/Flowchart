@@ -193,7 +193,7 @@
       `<div class="g-bar${extraCls}" style="grid-column:${rng.sCol}/${rng.eCol};background:${a(col)};color:${a(tc)}"${dataAttrs}>`
       + inner
       + (stc ? `<div class="g-st" style="background:${a(stc)}"></div>` : '')
-      + (f.needAct ? `<span class="g-bar-warn" title="Wacht op actualisatie">!</span>` : '')
+      + (f.needAct && !FS.readOnly ? `<span class="g-bar-warn" title="Wacht op actualisatie">!</span>` : '')
       + '</div>'
     );
   }
@@ -270,7 +270,8 @@
       });
     }
     const selected = camp.id === FS.state.selectedCamp && FS.state.selectedFlight === null;
-    const lockIc = camp.locked ? `<span style="margin-left:4px;font-size:10px" title="Vergrendeld">🔒</span>` : '';
+    // Vergrendelen en flights toevoegen zijn werkstappen van de planner, niet van de klant.
+    const lockIc = camp.locked && !FS.readOnly ? `<span style="margin-left:4px;font-size:10px" title="Vergrendeld">🔒</span>` : '';
     const fnBadge = campFunnels(camp).map((id) => funnelStageInfo(id)).filter(Boolean).map((fst) =>
       `<span class="g-funnel-bd" style="background:${a(fst.color)}" title="${a(fst.name)}"></span>`,
     ).join('');
@@ -282,7 +283,7 @@
       + fnBadge
       + lockIc
       + `<span class="g-count">${camp.segs.length}</span>`
-      + (camp.locked ? '' : `<button class="g-addf" data-ci="${a(camp.id)}" title="Flight toevoegen">+</button>`)
+      + (camp.locked || FS.readOnly ? '' : `<button class="g-addf" data-ci="${a(camp.id)}" title="Flight toevoegen">+</button>`)
       + `</div>`
       + `<div class="g-budget">${esc(fC(FS.calc.campaignBudget(camp)))}</div>`
       + `<div class="g-bars">${bars}</div></div>`;
@@ -385,7 +386,10 @@
   function renderGantt() {
     let html = renderHeader();
     const camps = FS.state.campaigns;
-    if (!camps.length) {
+    if (!camps.length && FS.readOnly) {
+      html += `<div class="g-empty"><div class="g-empty-ico">📋</div>`
+        + `<div class="g-empty-h">Dit plan bevat nog geen campagnes</div></div>`;
+    } else if (!camps.length) {
       html += `<div class="g-empty">`
         + `<div class="g-empty-ico">📋</div>`
         + `<div class="g-empty-h">Nog geen campagnes</div>`
@@ -485,17 +489,20 @@
     const bj = FS.state.budgetJournal;
     const subtitle = bj.mods.length
       ? `Basis ${fC(bj.base)} + ${bj.mods.length} wijz.`
-      : 'Klik voor journal';
+      : FS.readOnly ? '' : 'Klik voor journal';
+    // De kaarten openen de instellingen; in een klantversie zijn ze alleen informatief.
+    const click = FS.readOnly ? '' : ' s-click';
+    const feeTitle = FS.readOnly ? 'Handling fee / uren' : 'Handling fee / uren — klik voor instellingen';
     const feeBasis = bd.mode === 'excl' ? 'bovenop budget' : 'in budget verwerkt';
     const feeStatus = bd.feeStatus === 'actual' ? 'actual'
       : bd.feeStatus === 'forecast' ? 'prognose: actual + planned' : 'planned prognose';
     const feeSub = bd.feeTiersEnabled ? `${feeBasis} · ${feeStatus}` : feeBasis;
     document.getElementById('summaryBar').innerHTML =
-      `<div class="scard s-click" id="scJ"><div class="sl">Jaarbudget</div><div class="sv">${esc(fC(FS.state.jaarTotal))}</div><div class="sd">${esc(subtitle)}</div></div>`
+      `<div class="scard${click}" id="scJ"><div class="sl">Jaarbudget</div><div class="sv">${esc(fC(FS.state.jaarTotal))}</div>${subtitle ? `<div class="sd">${esc(subtitle)}</div>` : ''}</div>`
       + `<div class="scard s-media"><div class="sl">Netto Media</div><div class="sv">${esc(fC(bd.media))}</div></div>`
-      + `<div class="scard s-fee s-click" id="scFee" title="Handling fee / uren — klik voor instellingen"><div class="sl">Handling fee/uren</div><div class="sv">${esc(fC(bd.fee + totUren))}</div><div class="sd">${esc(feeSub)}</div></div>`
-      + `<div class="scard s-crea s-click" id="scC"><div class="sl">Creatie</div><div class="sv">${esc(fC(totCreatie))}</div></div>`
-      + `<div class="scard s-tool s-click" id="scT"><div class="sl">Tooling</div><div class="sv">${esc(fC(totTooling))}</div></div>`
+      + `<div class="scard s-fee${click}" id="scFee" title="${feeTitle}"><div class="sl">Handling fee/uren</div><div class="sv">${esc(fC(bd.fee + totUren))}</div><div class="sd">${esc(feeSub)}</div></div>`
+      + `<div class="scard s-crea${click}" id="scC"><div class="sl">Creatie</div><div class="sv">${esc(fC(totCreatie))}</div></div>`
+      + `<div class="scard s-tool${click}" id="scT"><div class="sl">Tooling</div><div class="sv">${esc(fC(totTooling))}</div></div>`
       + `<div class="scard s-rest"><div class="sl">Resterend${hasActuals ? ' (actual)' : ''}</div><div class="sv" style="color:${rest < 0 ? '#DC2626' : '#059669'}">${esc(fC(rest))}</div></div>`;
   }
 

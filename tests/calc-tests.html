@@ -26,6 +26,7 @@
 <script src="../src/utils.js"></script>
 <script src="../src/calc.js"></script>
 <script src="../src/finance.js"></script>
+<script src="../src/share.js"></script>
 <script>
 (function () {
   const results = [];
@@ -819,6 +820,61 @@
     eq(FS.utils.weekToDateNear(40, '2026-03-16', '2026-03-02', null), '2026-09-28');
     eq(FS.utils.weekToDateNear(5, '2026-09-28', null, '2026-11-08'), '2026-01-26');
     eq(FS.utils.weekToDateNear(20, '2026-03-02', null, '2026-03-22'), '2026-05-11', 'geen sprong naar een ver jaar');
+  });
+
+  /* ============ klantversie (alleen lezen) ============ */
+  group('klantversie: data en inline HTML');
+  function sharePlan() {
+    return {
+      meta: { name: 'acme-flowchart', client: 'Acme', author: 'Piet Planner', editedBy: 'Piet Planner', editedAt: '2026-12-01T10:00:00Z', version: 9 },
+      settings: {
+        year: 2026,
+        budget: { base: 100000, mods: [{ a: 5000, n: 'Extra budget na overleg' }] },
+        creatie: { mods: [{ a: 300, n: 'Interne reservering' }] },
+      },
+      campaigns: [{
+        id: 101, label: 'Lente', budget: 9000,
+        segs: [{
+          n: 'Flight 1', sd: '2026-03-02', ed: '2026-03-29', b: 5000, nt: 'Flightnotitie',
+          finance: { poNumbers: [{ id: 'po1', value: 'PO-77' }], entries: [{ id: 'e1', type: 'invoice', amount: 5000, number: 'F-2026-12', poId: 'po1' }] },
+          tac: [{ n: 'Social', sd: '2026-03-02', ed: '2026-03-29', b: 5000, ch: { social: 5000 }, met: { social: { cpm: '4' } }, bp: { social: 'GOAT' }, nt: 'Klant twijfelt nog' }],
+        }],
+      }],
+      nextId: 300,
+    };
+  }
+  test('laat notities, auteur en Finance weg; planning blijft compleet', () => {
+    const plan = sharePlan();
+    const out = FS.share.sanitizeForClient(plan);
+    const text = JSON.stringify(out);
+    ['Piet Planner', 'Flightnotitie', 'Klant twijfelt nog', 'Extra budget na overleg', 'Interne reservering', 'PO-77', 'F-2026-12'].forEach((secret) => {
+      eq(text.includes(secret), false, `"${secret}" hoort niet in de klantversie`);
+    });
+    eq(out.meta.client, 'Acme');
+    eq(out.settings.budget.mods[0].a, 5000, 'bedrag van de budgetwijziging blijft');
+    const tactic = out.campaigns[0].segs[0].tac[0];
+    eq(tactic.ch.social, 5000);
+    eq(tactic.met.social.cpm, '4');
+    eq(tactic.bp.social, 'GOAT');
+    eq(plan.campaigns[0].segs[0].tac[0].nt, 'Klant twijfelt nog', 'het eigen plan blijft ongewijzigd');
+  });
+  test('Finance gaat alleen mee als daarvoor gekozen is; notities nooit', () => {
+    const out = FS.share.sanitizeForClient(sharePlan(), { finance: true });
+    const flight = out.campaigns[0].segs[0];
+    eq(flight.finance.poNumbers[0].value, 'PO-77');
+    eq(flight.finance.entries[0].number, 'F-2026-12');
+    eq(flight.tac[0].nt, undefined);
+  });
+  test('ingesloten plandata kan het scriptblok niet afsluiten', () => {
+    const json = FS.share.jsonForHtml({ label: 'Merk <\/script><b>x</b>' });
+    eq(/<\/script/i.test(json), false);
+    eq(JSON.parse(json).label, 'Merk <\/script><b>x</b>');
+  });
+  test('inline script- en stylebron sluit de tag niet af en werkt hetzelfde', () => {
+    const js = FS.share.rawTextForHtml("var s = '<\/SCRIPT>' + \"<\/script>\";", 'script');
+    eq(/<\/script/i.test(js), false);
+    eq(new Function(`${js} return s;`)(), '<\/SCRIPT><\/script>');
+    eq(/<\/style/i.test(FS.share.rawTextForHtml('a::after{content:"<\/style>"}', 'style')), false);
   });
 
   /* ============ Klaar ============ */

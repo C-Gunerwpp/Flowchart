@@ -7,6 +7,8 @@
   const { escapeHtml: esc, escapeAttr: a, formatCurrency2: fC, weekRangeLabel, today } = FS.utils;
   const expandedFlights = new Set();
   const collapsedCampaigns = new Set();
+  // Acties die alleen de weergave veranderen; de enige die een klantversie toestaat.
+  const VIEW_ACTIONS = new Set(['toggle-campaign', 'toggle', 'open-campaign', 'open-flight']);
   let activeView = 'planning';
   let searchQuery = '';
   let statusFilter = 'all';
@@ -266,6 +268,15 @@
       + `</section>`;
   }
 
+  /** Klantversie: facturen en PO/ID-nummers blijven leesbaar, maar niet bewerkbaar. */
+  function lockDetails(container) {
+    if (!FS.readOnly || !container) return;
+    container.querySelectorAll('.fin-details input, .fin-details select').forEach((control) => {
+      if (control.tagName === 'SELECT') control.disabled = true;
+      else control.readOnly = true;
+    });
+  }
+
   function renderCampaignList() {
     const list = document.getElementById('finCampaignList');
     if (!list) return;
@@ -273,6 +284,7 @@
     list.innerHTML = groups.length
       ? groups.join('')
       : `<div class="fin-empty-filter">Geen flights in deze selectie</div>`;
+    lockDetails(list);
   }
 
   function updateTabBadge(snapshots) {
@@ -321,6 +333,7 @@
       + (FS.state.campaigns.length ? (groups.length ? groups.join('') : `<div class="fin-empty-filter">Geen flights in deze selectie</div>`)
         : `<div class="fin-empty"><strong>Nog geen campagnes</strong><button type="button" data-fin-action="new-campaign">+ Nieuwe campagne</button></div>`)
       + `</div></div>`;
+    lockDetails(root);
     root.scrollTop = scrollTop;
   }
 
@@ -418,6 +431,7 @@
     const actionElement = event.target.closest('[data-fin-action]');
     if (!actionElement) return;
     const action = actionElement.dataset.finAction;
+    if (FS.readOnly && !VIEW_ACTIONS.has(action)) return;
     if (action === 'new-campaign') {
       setView('planning');
       if (FS.events && FS.events.addCampaign) FS.events.addCampaign();
@@ -525,6 +539,7 @@
       renderCampaignList();
       return;
     }
+    if (FS.readOnly) return;
     const context = flightContextByElement(event.target);
     if (!context) return;
     if (event.target.hasAttribute('data-fin-po-value')) {
@@ -556,6 +571,7 @@
       renderCampaignList();
       return;
     }
+    if (FS.readOnly) return;
     const context = flightContextByElement(event.target);
     if (!context) return;
     if (event.target.hasAttribute('data-fin-po-value')) return;
